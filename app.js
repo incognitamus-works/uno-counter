@@ -57,6 +57,7 @@
       runningTotal: (n) => `Total: ${n}`,
       noRounds: "No rounds played yet.",
       gameOver: "Game over",
+      finalScores: "Final scores",
       finalSub: (r, l) => `Rounds played: ${r} · Score limit: ${l}`,
       lost: "Lost",
       lowestPoints: "Lowest points",
@@ -104,6 +105,7 @@
       runningTotal: (n) => `Ukupno: ${n}`,
       noRounds: "Još nije odigrana nijedna runda.",
       gameOver: "Kraj igre",
+      finalScores: "Konačni rezultati",
       finalSub: (r, l) => `Odigrane runde: ${r} · Limit bodova: ${l}`,
       lost: "Izgubio/la",
       lowestPoints: "Najmanje bodova",
@@ -613,7 +615,34 @@
     $("winsName").textContent = namesOf(idx.filter((i) => wins[i] === mostWins));
     $("winsValue").textContent = t("wins", mostWins);
 
+    renderFinalScores(tot, wins, hi);
     renderDetails($("finalDetails"), { open: true, remember: false });
+  }
+
+  // Every player's final total, highest first (same order as the scoreboard).
+  // Places still count from the lowest total; equal totals share a place.
+  function renderFinalScores(tot, wins, hi) {
+    const order = sortedOrder(tot);
+    const lo = Math.min(...tot);
+    const medals = ["🥇", "🥈", "🥉"];
+    const card = el("div", "final-scores");
+    card.appendChild(el("h3", "final-scores-title", t("finalScores")));
+    const list = el("ol", "final-list");
+    order.forEach((i) => {
+      const place = tot.filter((v) => v < tot[i]).length; // 0 = best; ties share a place
+      const li = el("li", "final-row");
+      if (tot[i] === hi) li.classList.add("is-loser");
+      else if (tot[i] === lo) li.classList.add("is-best");
+      const placeEl = el("span", "final-place", tot[i] === hi ? "😵" : medals[place] ?? `${place + 1}.`);
+      const who = el("span", "final-who");
+      who.append(avatar(i), el("span", "final-name", game.players[i]));
+      const meta = el("span", "final-wins", t("wins", wins[i]));
+      const total = el("span", "final-total", tot[i]);
+      li.append(placeEl, who, meta, total);
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+    $("finalScores").replaceChildren(card);
   }
 
   // ---------- View switching ----------
