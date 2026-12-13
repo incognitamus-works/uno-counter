@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)" />
   <title>Uno Counter</title>
   <!-- Bump ?v= on both links whenever style.css or app.js changes, so phones skip their cached copies. -->
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <header class="app-header">
@@ -63,7 +63,7 @@
         </label>
         <div class="limit-input">
           <span class="limit-icon" aria-hidden="true">🎯</span>
-          <input id="scoreLimit" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="501" />
+          <input id="scoreLimit" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="999" step="1" value="501" />
         </div>
       </div>
 
@@ -101,6 +101,7 @@
       </div>
 
       <div id="boardDetails"></div>
+      <div id="boardPlayers"></div>
     </section>
 
     <!-- Final screen -->
@@ -144,19 +145,19 @@
     </section>
   </main>
 
-  <!-- New game confirmation -->
+  <!-- Confirmation (new game, remove player) -->
   <dialog id="confirmDialog" class="modal" aria-labelledby="confirmTitle">
     <form method="dialog" class="modal-body">
-      <div class="modal-icon" aria-hidden="true">🔄</div>
-      <h3 id="confirmTitle" data-i18n="confirmNewTitle"></h3>
-      <p data-i18n="confirmNewText"></p>
+      <div id="confirmIcon" class="modal-icon" aria-hidden="true"></div>
+      <h3 id="confirmTitle"></h3>
+      <p id="confirmText"></p>
       <div class="modal-actions">
-        <button id="confirmCancelBtn" class="btn btn-secondary" value="cancel" data-i18n="cancel"></button>
-        <button class="btn btn-primary" value="confirm" data-i18n="newGame"></button>
+        <button id="confirmCancelBtn" class="btn btn-secondary" value="cancel"></button>
+        <button id="confirmOkBtn" class="btn btn-primary" value="confirm"></button>
       </div>
     </form>
   </dialog>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

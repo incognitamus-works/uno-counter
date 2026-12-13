@@ -14,8 +14,14 @@
   const MIN_PLAYERS = 2;
   const WIN_BONUS = -20;
   const DEFAULT_LIMIT = 501;
+  const MAX_POINTS = 999; // cap for round points and the score limit
   const STORAGE_KEY = "uno-counter-v1";
   const LANG_KEY = "uno-counter-lang";
+
+  const PLAYER_COLORS = [
+    "#e5484d", "#3e63dd", "#30a46c", "#f5a524", "#8e4ec6",
+    "#12a594", "#e93d82", "#f76b15", "#0090ff", "#6e56cf",
+  ];
 
   const $ = (id) => document.getElementById(id);
 
@@ -38,7 +44,7 @@
       playerName: "Player name",
       removePlayer: "Remove player",
       startGame: "Start game",
-      errLimit: "Score limit must be a whole number above 0.",
+      errLimit: `Score limit must be a whole number from 1 to ${MAX_POINTS}.`,
       errMinPlayers: (n) => `Enter at least ${n} player names.`,
       errUnique: "Player names must be different.",
       round: (n) => `Round ${n}`,
@@ -54,10 +60,17 @@
       wonLast: "Won the last round (−20 included)",
       pointsFor: (name, n) => `${name}: points for round ${n}`,
       errNoWinner: "Tap the name of the player who won this round before finishing it.",
-      errWhole: "Scores must be whole numbers.",
+      errWhole: `Scores must be whole numbers from 0 to ${MAX_POINTS}.`,
       confirmNewTitle: "Start a new game?",
       confirmNewText: "The current scores will be cleared. This can't be undone.",
       cancel: "Cancel",
+      add: "Add",
+      startPoints: "Starting points",
+      newPlayerHint: "Set the points the new player starts with (0 if left empty).",
+      errStartPoints: (max) => `Starting points must be a whole number from 0 to ${max}.`,
+      confirmRemoveTitle: (name) => `Remove ${name}?`,
+      confirmRemoveText: "Their points from every round will be deleted. This can't be undone.",
+      remove: "Remove",
       detailView: "Detail view",
       rounds: (n) => `${n} round${n === 1 ? "" : "s"}`,
       thPlayer: "Player",
@@ -86,7 +99,7 @@
       playerName: "Ime igrača",
       removePlayer: "Ukloni igrača",
       startGame: "Započni igru",
-      errLimit: "Limit bodova mora biti cijeli broj veći od 0.",
+      errLimit: `Limit bodova mora biti cijeli broj od 1 do ${MAX_POINTS}.`,
       errMinPlayers: (n) => `Unesite imena najmanje ${n} igrača.`,
       errUnique: "Imena igrača moraju biti različita.",
       round: (n) => `Runda ${n}`,
@@ -102,10 +115,17 @@
       wonLast: "Pobjeda u zadnjoj rundi (uključeno −20)",
       pointsFor: (name, n) => `${name}: bodovi za rundu ${n}`,
       errNoWinner: "Prije završetka runde dodirnite ime igrača koji je pobijedio.",
-      errWhole: "Bodovi moraju biti cijeli brojevi.",
+      errWhole: `Bodovi moraju biti cijeli brojevi od 0 do ${MAX_POINTS}.`,
       confirmNewTitle: "Započeti novu igru?",
       confirmNewText: "Trenutni rezultati će biti obrisani. Ovo se ne može poništiti.",
       cancel: "Odustani",
+      add: "Dodaj",
+      startPoints: "Početni bodovi",
+      newPlayerHint: "Unesite s koliko bodova novi igrač počinje (0 ako ostavite prazno).",
+      errStartPoints: (max) => `Početni bodovi moraju biti cijeli broj od 0 do ${max}.`,
+      confirmRemoveTitle: (name) => `Ukloniti igrača ${name}?`,
+      confirmRemoveText: "Njegovi/njeni bodovi iz svih rundi bit će obrisani. Ovo se ne može poništiti.",
+      remove: "Ukloni",
       detailView: "Detaljan pregled",
       rounds: (n) => `${n} ${bsPlural(n, "runda", "runde", "rundi")}`,
       thPlayer: "Igrač",
@@ -163,17 +183,23 @@
   }
 
   // ---------- State ----------
-  // game = { limit, players: [string],
-  //          rounds: [{ scores: [number], winner: number }],
+  // game = { limit, players: [string], colors: [string],
+  //          starts: [number] (points a player joined with; 0 unless added mid-game),
+  //          rounds: [{ scores: [number], winner: number|null }],
+  //          (a round's scores can be shorter than players: players added later weren't in it;
+  //           winner is null if that round's winner was removed from the game)
   //          current: { scores: [string], winner: number|null } }
   let game = load();
   let detailsOpen = false; // remembers whether the board's Detail view is expanded
+  let playersOpen = false;  // same for the board's Players panel
 
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const g = raw ? JSON.parse(raw) : null;
       if (g && !g.limit) g.limit = DEFAULT_LIMIT; // games saved before limits existed
+      if (g && !g.colors) g.colors = g.players.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]);
+      if (g && !g.starts) g.starts = g.players.map(() => 0);
       return g;
     } catch {
       return null;
@@ -195,7 +221,7 @@
 
   function totals(upTo = game.rounds.length) {
     return game.players.map((_, i) =>
-      game.rounds.slice(0, upTo).reduce((sum, r) => sum + roundValue(r, i), 0)
+      game.rounds.slice(0, upTo).reduce((sum, r) => sum + roundValue(r, i), game.starts[i] || 0)
     );
   }
 
@@ -288,7 +314,7 @@
     const limit = Number($("scoreLimit").value);
     const err = $("setupError");
 
-    if (!Number.isInteger(limit) || limit < 1) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_POINTS) {
       err.textContent = t("errLimit");
       return;
     }
@@ -306,9 +332,11 @@
   }
 
   function startWith(players, limit) {
-    game = { limit, players, rounds: [], current: null };
+    game = { limit, players, colors: players.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]),
+      starts: players.map(() => 0), rounds: [], current: null };
     game.current = freshCurrent();
     detailsOpen = false;
+    playersOpen = false;
     save();
     show();
   }
@@ -330,14 +358,10 @@
 
   // ---------- Scoreboard ----------
   // One row per player on every screen size: avatar + name (tap = winner), total, round entry, last round.
-  const PLAYER_COLORS = [
-    "#e5484d", "#3e63dd", "#30a46c", "#f5a524", "#8e4ec6",
-    "#12a594", "#e93d82", "#f76b15", "#0090ff", "#6e56cf",
-  ];
 
   function avatar(i, extra = "") {
     const a = el("span", `avatar ${extra}`.trim(), initialOf(game.players[i]));
-    a.style.setProperty("--c", PLAYER_COLORS[i % PLAYER_COLORS.length]);
+    a.style.setProperty("--c", game.colors[i]);
     a.setAttribute("aria-hidden", "true");
     return a;
   }
@@ -354,10 +378,13 @@
     input.inputMode = "numeric";
     input.pattern = "[0-9]*";
     input.step = "1";
+    input.min = "0";
+    input.max = String(MAX_POINTS);
     input.placeholder = "0";
     input.setAttribute("aria-label", t("pointsFor", game.players[i], game.rounds.length + 1));
     input.value = game.current.scores[i];
     input.addEventListener("input", () => {
+      clampField(input, 0);
       game.current.scores[i] = input.value;
       $("boardError").textContent = "";
       save();
@@ -369,6 +396,14 @@
     trophy.innerHTML = `<span aria-hidden="true">🏆</span><span>&minus;20</span>`;
     wrap.append(input, trophy);
     return wrap;
+  }
+
+  // Keeps a number field between min and MAX_POINTS while typing (e.g. 9999 becomes 999).
+  function clampField(input, min) {
+    if (input.value === "") return;
+    const n = Number(input.value);
+    if (n > MAX_POINTS) input.value = String(MAX_POINTS);
+    else if (n < min) input.value = String(min);
   }
 
   function renderBoard() {
@@ -423,7 +458,8 @@
       const total = el("div", "sb-total", tot[i]);
       if (tot[i] < 0) total.classList.add("negative");
 
-      const lastEl = el("div", "sb-last", last ? roundValue(last, i) : "–");
+      const inLast = last && i < last.scores.length;
+      const lastEl = el("div", "sb-last", inLast ? roundValue(last, i) : "–");
       if (last && last.winner === i) {
         lastEl.classList.add("won");
         lastEl.title = t("wonLast");
@@ -433,6 +469,7 @@
       board.appendChild(row);
     }
 
+    renderPlayersPanel();
     renderDetails($("boardDetails"), { open: detailsOpen, remember: true });
     syncWinnerUI();
   }
@@ -473,7 +510,7 @@
       return;
     }
     const others = scores.filter((_, i) => i !== winner);
-    if (others.some((s) => s !== "" && !Number.isInteger(Number(s)))) {
+    if (others.some((s) => s !== "" && !(Number.isInteger(Number(s)) && Number(s) >= 0 && Number(s) <= MAX_POINTS))) {
       err.textContent = t("errWhole");
       return;
     }
@@ -492,23 +529,164 @@
     const last = game.rounds.pop();
     // Put the undone round back into the input row so it can be corrected.
     game.current = {
-      scores: last.scores.map((s) => (s === 0 ? "" : String(s))),
+      scores: game.players.map((_, i) => {
+        const s = last.scores[i];
+        return s === undefined || s === 0 ? "" : String(s);
+      }),
       winner: last.winner,
     };
     save();
     show();
   }
 
-  // Header "New game" during a running game asks first; the end screen's button doesn't.
-  function askNewGame() {
+  // One confirmation dialog for everything that can't be undone; onYes runs if confirmed.
+  let confirmAction = null;
+  function askConfirm({ icon, title, text, ok }, onYes) {
     const dlg = $("confirmDialog");
     if (typeof dlg.showModal !== "function") {
-      if (confirm(`${t("confirmNewTitle")}\n${t("confirmNewText")}`)) newGame();
+      if (confirm(`${title}\n${text}`)) onYes();
       return;
     }
+    $("confirmIcon").textContent = icon;
+    $("confirmTitle").textContent = title;
+    $("confirmText").textContent = text;
+    $("confirmOkBtn").textContent = ok;
+    $("confirmCancelBtn").textContent = t("cancel");
+    confirmAction = onYes;
     dlg.returnValue = "";
     dlg.showModal();
     $("confirmCancelBtn").focus();
+  }
+
+  // Header "New game" during a running game asks first; the end screen's button doesn't.
+  function askNewGame() {
+    askConfirm({ icon: "🔄", title: t("confirmNewTitle"), text: t("confirmNewText"), ok: t("newGame") }, newGame);
+  }
+
+  // ---------- Adding / removing players mid-game ----------
+  const TRASH_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>' +
+    '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+  function renderPlayersPanel() {
+    const n = game.players.length;
+    const details = el("details", "details-view players-view");
+    details.open = playersOpen;
+    details.addEventListener("toggle", () => { playersOpen = details.open; });
+
+    const summary = el("summary");
+    summary.append(
+      el("span", "details-title", t("players")),
+      el("span", "details-count", `${n}/${MAX_PLAYERS}`)
+    );
+    details.appendChild(summary);
+
+    const list = el("ul", "manage-list");
+    game.players.forEach((name, i) => {
+      const li = el("li");
+      const btn = el("button", "btn-icon btn-trash");
+      btn.type = "button";
+      btn.innerHTML = TRASH_ICON;
+      btn.disabled = n <= MIN_PLAYERS;
+      btn.title = t("removePlayer");
+      btn.setAttribute("aria-label", `${t("removePlayer")}: ${name}`);
+      btn.addEventListener("click", () => askRemovePlayer(i));
+      li.append(avatar(i, "avatar-sm"), el("span", "manage-name", name), btn);
+      list.appendChild(li);
+    });
+    details.appendChild(list);
+
+    if (n < MAX_PLAYERS) {
+      const form = el("form", "manage-add");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 20;
+      input.id = "newPlayerInput";
+      input.placeholder = t("playerName");
+      input.setAttribute("aria-label", t("playerName"));
+      const pts = document.createElement("input");
+      pts.type = "number";
+      pts.inputMode = "numeric";
+      pts.pattern = "[0-9]*";
+      pts.min = "0";
+      pts.max = String(MAX_POINTS);
+      pts.step = "1";
+      pts.id = "newPlayerPoints";
+      pts.className = "manage-points";
+      pts.placeholder = "0";
+      pts.title = t("startPoints");
+      pts.setAttribute("aria-label", t("startPoints"));
+      const add = el("button", "btn btn-secondary", t("add"));
+      add.type = "submit";
+      form.append(input, pts, add);
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        addPlayerMidGame(input.value, pts.value);
+      });
+      input.addEventListener("input", () => { $("playersError").textContent = ""; });
+      pts.addEventListener("input", () => {
+        clampField(pts, 0);
+        $("playersError").textContent = "";
+      });
+      details.appendChild(form);
+    }
+    const err = el("p", "error manage-error");
+    err.id = "playersError";
+    err.setAttribute("role", "alert");
+    details.append(err, el("p", "muted manage-hint", t("newPlayerHint")));
+
+    $("boardPlayers").replaceChildren(details);
+  }
+
+  function addPlayerMidGame(raw, rawPoints) {
+    const name = raw.trim();
+    if (!name || game.players.length >= MAX_PLAYERS) return;
+    if (game.players.some((p) => p.toLowerCase() === name.toLowerCase())) {
+      $("playersError").textContent = t("errUnique");
+      return;
+    }
+    // Starting at or above the limit would end the game on the spot, so stay below it.
+    const maxStart = Math.min(MAX_POINTS, game.limit - 1);
+    const points = rawPoints === "" ? 0 : Number(rawPoints);
+    if (!Number.isInteger(points) || points < 0 || points > maxStart) {
+      $("playersError").textContent = t("errStartPoints", maxStart);
+      return;
+    }
+    const free = PLAYER_COLORS.filter((c) => game.colors.indexOf(c) === -1);
+    game.players.push(name);
+    game.colors.push(free.length ? free[0] : PLAYER_COLORS[game.players.length % PLAYER_COLORS.length]);
+    game.starts.push(points);
+    game.current.scores.push(""); // earlier rounds stay as they were: the player wasn't in them
+    save();
+    show();
+    const next = $("newPlayerInput");
+    if (next) next.focus();
+  }
+
+  function askRemovePlayer(i) {
+    const name = game.players[i];
+    askConfirm({
+      icon: "👋",
+      title: t("confirmRemoveTitle", name),
+      text: t("confirmRemoveText"),
+      ok: t("remove"),
+    }, () => removePlayer(i));
+  }
+
+  function removePlayer(i) {
+    if (game.players.length <= MIN_PLAYERS) return;
+    const shift = (w) => (w === i ? null : w !== null && w > i ? w - 1 : w);
+    game.players.splice(i, 1);
+    game.colors.splice(i, 1);
+    game.starts.splice(i, 1);
+    game.rounds.forEach((r) => {
+      r.scores.splice(i, 1);
+      r.winner = shift(r.winner);
+    });
+    game.current.scores.splice(i, 1);
+    game.current.winner = shift(game.current.winner);
+    save();
+    show();
   }
 
   function newGame() {
@@ -585,6 +763,7 @@
 
         const grid = el("div", "round-grid");
         for (const i of order) {
+          if (i >= round.scores.length) continue; // joined after this round
           const cell = el("div", "round-entry");
           if (round.winner === i) cell.classList.add("won");
           cell.append(
@@ -680,11 +859,15 @@
     if (lastLi) lastLi.querySelector("input").focus();
   });
   $("startBtn").addEventListener("click", startGame);
+  $("scoreLimit").max = String(MAX_POINTS);
+  $("scoreLimit").addEventListener("input", () => clampField($("scoreLimit"), 1));
   $("finishRoundBtn").addEventListener("click", finishRound);
   $("undoBtn").addEventListener("click", undoRound);
   $("newGameBtn").addEventListener("click", askNewGame);
   $("confirmDialog").addEventListener("close", () => {
-    if ($("confirmDialog").returnValue === "confirm") newGame();
+    const action = confirmAction;
+    confirmAction = null;
+    if ($("confirmDialog").returnValue === "confirm" && action) action();
   });
   // Tapping outside the dialog cancels it.
   $("confirmDialog").addEventListener("click", (e) => {

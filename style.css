@@ -361,6 +361,32 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .details-view[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
 .details-view[open] summary { border-bottom: 1px solid var(--border); }
 .details-title { flex: 1; }
+/* Players panel (add / remove mid-game) */
+.players-view summary::before { content: "👥"; }
+.manage-list { list-style: none; margin: 0; padding: 8px 12px; }
+.manage-list li { display: flex; align-items: center; gap: 10px; padding: 6px; border-bottom: 1px solid var(--border); }
+.manage-list li:last-child { border-bottom: none; }
+.manage-name { flex: 1; min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manage-add { display: flex; gap: 8px; padding: 4px 18px 0; }
+.manage-add input { flex: 1; min-width: 0; }
+.manage-add .manage-points { flex: none; width: 5.5rem; text-align: center; font-weight: 700; }
+.manage-add .btn { flex: none; }
+.btn-trash {
+  display: inline-grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(180deg, var(--red) 0%, var(--red-strong) 100%);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(229, 72, 77, .6);
+  transition: filter .15s, transform .08s;
+}
+.btn-trash:hover:not(:disabled) { background: linear-gradient(180deg, var(--red) 0%, var(--red-strong) 100%); color: #fff; filter: brightness(1.08); }
+.btn-trash:active:not(:disabled) { transform: scale(.94); }
+.btn-trash:focus { outline: none; }
+.btn-trash:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.manage-error { margin: 8px 18px 0; }
+.manage-error:empty { margin: 0; }
+.manage-hint { margin: 8px 18px 16px; font-size: .82rem; }
+
 .details-count {
   color: var(--muted); font-weight: 600; font-size: .8rem;
   background: var(--surface-2); padding: 3px 10px; border-radius: 999px;
