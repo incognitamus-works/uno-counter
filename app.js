@@ -1,6 +1,15 @@
 (() => {
   "use strict";
 
+  // Written to run on older phones too (Safari on iOS 12+, older Samsung Internet):
+  // no ?? or ?. syntax, and a stand-in for replaceChildren (missing before iOS 14).
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function (...nodes) {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      this.append(...nodes);
+    };
+  }
+
   const MAX_PLAYERS = 10;
   const MIN_PLAYERS = 2;
   const WIN_BONUS = -20;
@@ -129,7 +138,7 @@
   }
 
   function t(key, ...args) {
-    const v = STRINGS[lang][key] ?? STRINGS.en[key];
+    const v = key in STRINGS[lang] ? STRINGS[lang][key] : STRINGS.en[key];
     return typeof v === "function" ? v(...args) : v;
   }
 
@@ -234,7 +243,7 @@
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        const next = li.nextElementSibling?.querySelector("input");
+        const next = li.nextElementSibling && li.nextElementSibling.querySelector("input");
         if (next) next.focus();
         else if (playerInputs.children.length < MAX_PLAYERS) {
           addPlayerInput();
@@ -252,7 +261,7 @@
 
   function refreshAvatar(li, i) {
     const name = li.querySelector("input").value;
-    const n = i ?? [...playerInputs.children].indexOf(li);
+    const n = i !== undefined ? i : [...playerInputs.children].indexOf(li);
     li.querySelector(".avatar").textContent = name.trim() ? initialOf(name) : n + 1;
   }
 
@@ -570,7 +579,7 @@
         const head = el("div", "round-card-head");
         head.append(
           el("span", "round-card-title", t("round", r + 1)),
-          el("span", "round-card-winner", `🏆 ${game.players[round.winner] ?? "—"}`)
+          el("span", "round-card-winner", `🏆 ${game.players[round.winner] !== undefined ? game.players[round.winner] : "—"}`)
         );
         card.appendChild(head);
 
@@ -633,7 +642,7 @@
       const li = el("li", "final-row");
       if (tot[i] === hi) li.classList.add("is-loser");
       else if (tot[i] === lo) li.classList.add("is-best");
-      const placeEl = el("span", "final-place", tot[i] === hi ? "😵" : medals[place] ?? `${place + 1}.`);
+      const placeEl = el("span", "final-place", tot[i] === hi ? "😵" : medals[place] !== undefined ? medals[place] : `${place + 1}.`);
       const who = el("span", "final-who");
       who.append(avatar(i), el("span", "final-name", game.players[i]));
       const meta = el("span", "final-wins", t("wins", wins[i]));
@@ -667,7 +676,8 @@
   );
   $("addPlayerBtn").addEventListener("click", () => {
     addPlayerInput();
-    playerInputs.lastElementChild?.querySelector("input").focus();
+    const lastLi = playerInputs.lastElementChild;
+    if (lastLi) lastLi.querySelector("input").focus();
   });
   $("startBtn").addEventListener("click", startGame);
   $("finishRoundBtn").addEventListener("click", finishRound);
