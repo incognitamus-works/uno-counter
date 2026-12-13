@@ -52,6 +52,7 @@
       thPlayer: "Player",
       thTotal: "Total",
       thWins: "Wins",
+      runningTotal: (n) => `Total: ${n}`,
       noRounds: "No rounds played yet.",
       gameOver: "Game over",
       finalSub: (r, l) => `Rounds played: ${r} · Score limit: ${l}`,
@@ -96,6 +97,7 @@
       thPlayer: "Igrač",
       thTotal: "Ukupno",
       thWins: "Pobjede",
+      runningTotal: (n) => `Ukupno: ${n}`,
       noRounds: "Još nije odigrana nijedna runda.",
       gameOver: "Kraj igre",
       finalSub: (r, l) => `Odigrane runde: ${r} · Limit bodova: ${l}`,
@@ -217,11 +219,12 @@
     if (playerInputs.children.length >= MAX_PLAYERS) return;
     const li = document.createElement("li");
     li.innerHTML = `
-      <span class="num"></span>
+      <span class="avatar avatar-sm" aria-hidden="true"></span>
       <input type="text" maxlength="20" />
       <button type="button" class="btn-icon">&times;</button>`;
     const input = li.querySelector("input");
     input.value = value;
+    input.addEventListener("input", () => refreshAvatar(li));
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -241,10 +244,18 @@
     refreshSetup();
   }
 
+  function refreshAvatar(li, i) {
+    const name = li.querySelector("input").value;
+    const n = i ?? [...playerInputs.children].indexOf(li);
+    li.querySelector(".avatar").textContent = name.trim() ? initialOf(name) : n + 1;
+  }
+
   function refreshSetup() {
     const items = [...playerInputs.children];
     items.forEach((li, i) => {
-      li.querySelector(".num").textContent = `${i + 1}.`;
+      const av = li.querySelector(".avatar");
+      av.style.setProperty("--c", PLAYER_COLORS[i % PLAYER_COLORS.length]);
+      refreshAvatar(li, i);
       li.querySelector("input").placeholder = t("playerName");
       const btn = li.querySelector("button");
       btn.disabled = items.length <= MIN_PLAYERS;
@@ -303,38 +314,26 @@
   }
 
   // ---------- Scoreboard ----------
-  // Phones get a rotated table: one row per player instead of one column per player.
-  const mobileQuery = window.matchMedia("(max-width: 640px)");
-  mobileQuery.addEventListener("change", () => { if (game) show(); });
+  // One row per player on every screen size: avatar + name (tap = winner), total, round entry, last round.
+  const PLAYER_COLORS = [
+    "#e5484d", "#3e63dd", "#30a46c", "#f5a524", "#8e4ec6",
+    "#12a594", "#e93d82", "#f76b15", "#0090ff", "#6e56cf",
+  ];
 
-  const thead = document.querySelector("#scoreTable thead");
-  const tbody = document.querySelector("#scoreTable tbody");
-
-  // Player name doubles as the "won this round" button.
-  function nameButton(i) {
-    const name = game.players[i];
-    const btn = el("button", "name-btn", name);
-    btn.type = "button";
-    btn.dataset.player = i;
-    btn.title = t("tapWinner", name);
-    btn.addEventListener("click", () => {
-      setWinner(game.current.winner === i ? null : i);
-      btn.blur(); // no lingering focus ring after a tap
-    });
-    return btn;
+  function avatar(i, extra = "") {
+    const a = el("span", `avatar ${extra}`.trim(), initialOf(game.players[i]));
+    a.style.setProperty("--c", PLAYER_COLORS[i % PLAYER_COLORS.length]);
+    a.setAttribute("aria-hidden", "true");
+    return a;
   }
 
-  function totalCell(i, tot, best) {
-    const td = el("td", "total-cell", tot[i]);
-    if (tot[i] < 0) td.classList.add("negative");
-    if (game.rounds.length > 0 && tot[i] === best) td.classList.add("leader");
-    return td;
+  function initialOf(name) {
+    return (Array.from((name || "").trim())[0] || "?").toUpperCase();
   }
 
   // Score entry for the ongoing round. For the winner the field is swapped for a trophy.
   function inputCell(i) {
-    const td = el("td", "current-cell");
-    td.dataset.player = i;
+    const wrap = el("div", "sb-input");
     const input = document.createElement("input");
     input.type = "number";
     input.inputMode = "numeric";
@@ -352,80 +351,71 @@
       if (e.key === "Enter") finishRound();
     });
     const trophy = el("span", "winner-mark");
-    trophy.innerHTML = `<span class="trophy" aria-hidden="true">🏆</span><span>&minus;20</span>`;
-    td.append(input, trophy);
-    return td;
-  }
-
-  function lastRoundCell(i) {
-    const last = game.rounds[game.rounds.length - 1];
-    if (!last) return el("td", "last-cell empty", "–");
-    const td = el("td", "last-cell", roundValue(last, i));
-    if (last.winner === i) {
-      td.classList.add("won");
-      td.title = t("wonLast");
-    }
-    return td;
+    trophy.innerHTML = `<span aria-hidden="true">🏆</span><span>&minus;20</span>`;
+    wrap.append(input, trophy);
+    return wrap;
   }
 
   function renderBoard() {
     $("limitValue").textContent = game.limit;
-    $("roundBadge").textContent = t("round", game.rounds.length + 1);
+    $("roundTitle").textContent = t("round", game.rounds.length + 1);
     $("boardError").textContent = "";
     $("undoBtn").disabled = game.rounds.length === 0;
-
-    const mobile = mobileQuery.matches;
-    $("scoreTable").classList.toggle("rotated", mobile);
 
     const tot = totals();
     const best = Math.min(...tot);
     const order = sortedOrder(tot);
-    const roundNo = game.rounds.length + 1;
+    const last = game.rounds[game.rounds.length - 1];
 
-    thead.replaceChildren();
-    tbody.replaceChildren();
+    const board = $("scoreboard");
+    board.replaceChildren();
 
-    if (mobile) {
-      // Header: Player | Total | Round N | Last
-      const head = el("tr");
-      head.append(
-        el("th", "col-label", t("colPlayer")),
-        el("th", "col-label", t("colTotal")),
-        el("th", "col-label current-head", t("round", roundNo)),
-        el("th", "col-label", t("colLast"))
-      );
-      thead.appendChild(head);
+    const head = el("div", "sb-head");
+    head.append(
+      el("span", null, t("colPlayer")),
+      el("span", null, t("colTotal")),
+      el("span", "sb-head-round", t("round", game.rounds.length + 1)),
+      el("span", null, t("colLast"))
+    );
+    board.appendChild(head);
 
-      for (const i of order) {
-        const tr = el("tr");
-        const nameTd = el("th", "player-cell");
-        nameTd.scope = "row";
-        nameTd.appendChild(nameButton(i));
-        tr.append(nameTd, totalCell(i, tot, best), inputCell(i), lastRoundCell(i));
-        tbody.appendChild(tr);
+    for (const i of order) {
+      const name = game.players[i];
+      const ratio = Math.max(0, Math.min(1, tot[i] / game.limit));
+      const row = el("div", "sb-row");
+      row.dataset.player = i;
+      if (last && tot[i] === best) row.classList.add("is-leader");
+      if (ratio >= 0.8) row.classList.add("is-danger");
+
+      // Name + progress toward the limit; the whole block is the winner button.
+      const btn = el("button", "player-btn");
+      btn.type = "button";
+      btn.dataset.player = i;
+      btn.title = t("tapWinner", name);
+      btn.addEventListener("click", () => {
+        setWinner(game.current.winner === i ? null : i);
+        btn.blur(); // no lingering focus ring after a tap
+      });
+      const info = el("span", "player-info");
+      const bar = el("span", "progress");
+      const fill = el("span", "progress-fill");
+      fill.style.width = `${ratio * 100}%`;
+      fill.dataset.level = ratio >= 0.8 ? "high" : ratio >= 0.5 ? "mid" : "low";
+      bar.appendChild(fill);
+      info.append(el("span", "player-name", name), bar);
+      btn.append(avatar(i), info);
+
+      const total = el("div", "sb-total", tot[i]);
+      if (tot[i] < 0) total.classList.add("negative");
+
+      const lastEl = el("div", "sb-last", last ? roundValue(last, i) : "–");
+      if (last && last.winner === i) {
+        lastEl.classList.add("won");
+        lastEl.title = t("wonLast");
       }
-    } else {
-      // Columns are players (sorted); rows are Player / Total / Round N / Last round.
-      const head = el("tr");
-      head.append(el("th", "row-label", t("colPlayer")));
-      for (const i of order) {
-        const th = el("th", "player-cell");
-        th.appendChild(nameButton(i));
-        head.appendChild(th);
-      }
-      thead.appendChild(head);
 
-      const rows = [
-        ["total-row", t("colTotal"), (i) => totalCell(i, tot, best)],
-        ["current-row", t("round", roundNo), inputCell],
-        ["last-row", t("rowLastRound"), lastRoundCell],
-      ];
-      for (const [cls, label, make] of rows) {
-        const tr = el("tr", cls);
-        tr.append(el("td", "row-label", label));
-        for (const i of order) tr.appendChild(make(i));
-        tbody.appendChild(tr);
-      }
+      row.append(btn, total, inputCell(i), lastEl);
+      board.appendChild(row);
     }
 
     renderDetails($("boardDetails"), { open: detailsOpen, remember: true });
@@ -437,7 +427,7 @@
     // The winner takes no card points this round, only the −20.
     if (i !== null) {
       game.current.scores[i] = "";
-      const input = tbody.querySelector(`.current-cell[data-player="${i}"] input`);
+      const input = $("scoreboard").querySelector(`.sb-row[data-player="${i}"] input`);
       if (input) input.value = "";
     }
     $("boardError").textContent = "";
@@ -448,13 +438,12 @@
   // Highlight the chosen winner without re-rendering inputs (keeps focus & typing).
   function syncWinnerUI() {
     const w = game.current.winner;
-    $("scoreTable").querySelectorAll(".name-btn").forEach((btn) => {
-      const on = Number(btn.dataset.player) === w;
+    $("scoreboard").querySelectorAll(".sb-row").forEach((row) => {
+      const on = Number(row.dataset.player) === w;
+      row.classList.toggle("is-winner", on);
+      const btn = row.querySelector(".player-btn");
       btn.classList.toggle("selected", on);
       btn.setAttribute("aria-pressed", on);
-    });
-    $("scoreTable").querySelectorAll(".current-cell").forEach((td) => {
-      td.classList.toggle("is-winner", Number(td.dataset.player) === w);
     });
     $("finishRoundBtn").disabled = w === null;
     $("finishHint").hidden = w !== null;
@@ -537,7 +526,13 @@
       const tr = el("tr");
       tr.append(
         el("td", "muted", rank + 1),
-        el("td", "left strong", game.players[i]),
+        (() => {
+          const td = el("td", "left strong");
+          const wrap = el("span", "name-with-avatar");
+          wrap.append(avatar(i, "avatar-xs"), el("span", null, game.players[i]));
+          td.appendChild(wrap);
+          return td;
+        })(),
         el("td", "strong", tot[i]),
         el("td", null, wins[i])
       );
@@ -567,9 +562,13 @@
           const cell = el("div", "round-entry");
           if (round.winner === i) cell.classList.add("won");
           cell.append(
-            el("span", "re-name", game.players[i]),
+            (() => {
+              const n = el("span", "re-name");
+              n.append(avatar(i, "avatar-dot"), document.createTextNode(game.players[i]));
+              return n;
+            })(),
             el("span", "re-value", roundValue(round, i)),
-            el("span", "re-total", `= ${running[i]}`)
+            el("span", "re-total", t("runningTotal", running[i]))
           );
           grid.appendChild(cell);
         }

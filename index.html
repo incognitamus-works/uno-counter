@@ -3,92 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)" />
   <title>Uno Counter</title>
   <!-- Bump ?v= on both links whenever style.css or app.js changes, so phones skip their cached copies. -->
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <header class="app-header">
-    <h1 class="brand">
-      <span class="brand-cards" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      Uno Counter
-    </h1>
+    <div class="header-inner">
+      <h1 class="brand">
+        <span class="brand-cards" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Uno <span class="brand-light">Counter</span></span>
+      </h1>
 
-    <div class="header-right">
-      <div id="langSwitch" class="lang-switch" role="group" aria-label="Language">
-        <button type="button" class="flag-btn" data-lang="en" title="English" aria-label="English">
-          <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <clipPath id="ukClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
-            <rect width="60" height="30" fill="#012169" />
-            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
-            <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ukClip)" stroke="#C8102E" stroke-width="4" />
-            <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" />
-            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6" />
-          </svg>
-        </button>
-        <button type="button" class="flag-btn" data-lang="bs" title="Bosanski" aria-label="Bosanski">
-          <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <path id="baStar" fill="#fff" transform="scale(1.9)"
-                d="M0,-1 L0.294,-0.405 0.951,-0.309 0.476,0.155 0.588,0.809 0,0.5 -0.588,0.809 -0.476,0.155 -0.951,-0.309 -0.294,-0.405Z" />
-            </defs>
-            <rect width="60" height="30" fill="#002395" />
-            <path d="M16.5,0 H46.5 V30 Z" fill="#FECB00" />
-            <use href="#baStar" x="12.6" y="1.1" />
-            <use href="#baStar" x="16.8" y="5.3" />
-            <use href="#baStar" x="21" y="9.5" />
-            <use href="#baStar" x="25.2" y="13.7" />
-            <use href="#baStar" x="29.4" y="17.9" />
-            <use href="#baStar" x="33.6" y="22.1" />
-            <use href="#baStar" x="37.8" y="26.3" />
-          </svg>
-        </button>
+      <div class="header-right">
+        <div id="langSwitch" class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="flag-btn" data-lang="en" title="English" aria-label="English">
+            <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <clipPath id="ukClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+              <rect width="60" height="30" fill="#012169" />
+              <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+              <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ukClip)" stroke="#C8102E" stroke-width="4" />
+              <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" />
+              <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6" />
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-lang="bs" title="Bosanski" aria-label="Bosanski">
+            <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <path id="baStar" fill="#fff" transform="scale(1.9)"
+                  d="M0,-1 L0.294,-0.405 0.951,-0.309 0.476,0.155 0.588,0.809 0,0.5 -0.588,0.809 -0.476,0.155 -0.951,-0.309 -0.294,-0.405Z" />
+              </defs>
+              <rect width="60" height="30" fill="#002395" />
+              <path d="M16.5,0 H46.5 V30 Z" fill="#FECB00" />
+              <use href="#baStar" x="12.6" y="1.1" />
+              <use href="#baStar" x="16.8" y="5.3" />
+              <use href="#baStar" x="21" y="9.5" />
+              <use href="#baStar" x="25.2" y="13.7" />
+              <use href="#baStar" x="29.4" y="17.9" />
+              <use href="#baStar" x="33.6" y="22.1" />
+              <use href="#baStar" x="37.8" y="26.3" />
+            </svg>
+          </button>
+        </div>
+        <button id="newGameBtn" class="btn btn-ghost btn-sm" data-i18n="newGame" hidden></button>
       </div>
-      <button id="newGameBtn" class="btn btn-ghost" data-i18n="newGame" hidden></button>
     </div>
   </header>
 
   <main>
     <!-- Setup screen -->
-    <section id="setup" class="card">
-      <label class="field">
-        <span data-i18n="scoreLimit"></span>
-        <input id="scoreLimit" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="501" />
-        <small class="muted" data-i18n="scoreLimitHint"></small>
-      </label>
-
-      <div class="players-head">
-        <h3><span data-i18n="players"></span> <span id="playerCount" class="muted"></span></h3>
-        <button id="addPlayerBtn" class="btn btn-secondary" type="button" data-i18n="addPlayer"></button>
+    <section id="setup" class="setup">
+      <div class="panel">
+        <label class="field" for="scoreLimit">
+          <span class="field-label" data-i18n="scoreLimit"></span>
+          <small class="field-help" data-i18n="scoreLimitHint"></small>
+        </label>
+        <div class="limit-input">
+          <span class="limit-icon" aria-hidden="true">🎯</span>
+          <input id="scoreLimit" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="501" />
+        </div>
       </div>
-      <ol id="playerInputs" class="player-inputs"></ol>
-      <p id="setupError" class="error" role="alert"></p>
 
-      <button id="startBtn" class="btn btn-primary btn-block" type="button" data-i18n="startGame"></button>
+      <div class="panel">
+        <div class="players-head">
+          <span class="field-label"><span data-i18n="players"></span> <span id="playerCount" class="count-pill"></span></span>
+        </div>
+        <ol id="playerInputs" class="player-inputs"></ol>
+        <button id="addPlayerBtn" class="btn btn-dashed" type="button" data-i18n="addPlayer"></button>
+      </div>
+
+      <p id="setupError" class="error" role="alert"></p>
+      <button id="startBtn" class="btn btn-primary btn-lg btn-block" type="button" data-i18n="startGame"></button>
     </section>
 
     <!-- Scoreboard screen -->
     <section id="board" hidden>
-      <div class="board-top">
-        <div class="limit-note"><span data-i18n="scoreLimit"></span>: <strong id="limitValue"></strong></div>
-        <div id="roundBadge" class="round-badge"></div>
+      <div class="board-bar">
+        <div id="roundTitle" class="round-title"></div>
+        <div class="limit-chip">🎯 <span data-i18n="scoreLimit"></span> <strong id="limitValue"></strong></div>
       </div>
 
       <p class="hint" data-i18n-html="boardHint"></p>
 
-      <div class="table-wrap">
-        <table id="scoreTable" class="score-table">
-          <thead></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+      <div id="scoreboard" class="scoreboard"></div>
 
       <p id="boardError" class="error" role="alert"></p>
 
       <div class="actions">
         <span id="finishHint" class="finish-hint" data-i18n="finishHint"></span>
-        <button id="undoBtn" class="btn btn-secondary" type="button" data-i18n="undo"></button>
-        <button id="finishRoundBtn" class="btn btn-primary" type="button" data-i18n="finishRound"></button>
+        <div class="actions-row">
+          <button id="undoBtn" class="btn btn-secondary" type="button" data-i18n="undo"></button>
+          <button id="finishRoundBtn" class="btn btn-primary" type="button" data-i18n="finishRound"></button>
+        </div>
       </div>
 
       <div id="boardDetails"></div>
@@ -97,22 +106,26 @@
     <!-- Final screen -->
     <section id="final" hidden>
       <div class="final-head">
+        <div class="final-emoji" aria-hidden="true">🎉</div>
         <h2 data-i18n="gameOver"></h2>
         <p id="finalSub" class="muted"></p>
       </div>
 
       <div class="result-cards">
         <div class="result-card lost">
+          <span class="result-icon" aria-hidden="true">😵</span>
           <span class="result-label" data-i18n="lost"></span>
           <span class="result-name" id="lostName"></span>
           <span class="result-value" id="lostValue"></span>
         </div>
         <div class="result-card lowest">
+          <span class="result-icon" aria-hidden="true">👑</span>
           <span class="result-label" data-i18n="lowestPoints"></span>
           <span class="result-name" id="lowestName"></span>
           <span class="result-value" id="lowestValue"></span>
         </div>
         <div class="result-card wins">
+          <span class="result-icon" aria-hidden="true">🏆</span>
           <span class="result-label" data-i18n="mostWins"></span>
           <span class="result-name" id="winsName"></span>
           <span class="result-value" id="winsValue"></span>
@@ -129,6 +142,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
