@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>UNO Counter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1><span class="logo">UNO</span> Counter</h1>
+    <button id="newGameBtn" class="btn btn-ghost" hidden>New game</button>
+  </header>
+
+  <main>
+    <!-- Setup screen -->
+    <section id="setup" class="card">
+      <h2>New scoreboard</h2>
+      <label class="field">
+        <span>Scoreboard name</span>
+        <input id="gameName" type="text" placeholder="Friday night UNO" maxlength="40" />
+      </label>
+
+      <label class="field">
+        <span>Score limit</span>
+        <input id="scoreLimit" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="501" />
+        <small class="muted">The game ends when a player reaches this score. That player loses.</small>
+      </label>
+
+      <div class="players-head">
+        <h3>Players <span id="playerCount" class="muted"></span></h3>
+        <button id="addPlayerBtn" class="btn btn-secondary" type="button">+ Add player</button>
+      </div>
+      <ol id="playerInputs" class="player-inputs"></ol>
+      <p id="setupError" class="error" role="alert"></p>
+
+      <button id="startBtn" class="btn btn-primary btn-block" type="button">Create scoreboard</button>
+    </section>
+
+    <!-- Scoreboard screen -->
+    <section id="board" hidden>
+      <div class="board-top">
+        <div>
+          <h2 id="boardTitle"></h2>
+          <div class="limit-note">Score limit: <strong id="limitValue"></strong></div>
+        </div>
+        <div class="round-badge">Round <span id="roundNumber">1</span></div>
+      </div>
+
+      <p class="hint">Enter each player's points, then <strong>tap the winner's name</strong>. The winner gets <strong>&minus;20</strong> (totals can go negative).</p>
+
+      <div class="table-wrap">
+        <table id="scoreTable" class="score-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p id="boardError" class="error" role="alert"></p>
+
+      <div class="actions">
+        <span id="finishHint" class="finish-hint">Tap the winner's name first</span>
+        <button id="undoBtn" class="btn btn-secondary" type="button">Undo</button>
+        <button id="finishRoundBtn" class="btn btn-primary" type="button">Finish round</button>
+      </div>
+
+      <div id="boardDetails"></div>
+    </section>
+
+    <!-- Final screen -->
+    <section id="final" hidden>
+      <div class="final-head">
+        <p class="final-kicker">Game over</p>
+        <h2 id="finalTitle"></h2>
+        <p id="finalSub" class="muted"></p>
+      </div>
+
+      <div class="result-cards">
+        <div class="result-card lost">
+          <span class="result-label">Lost</span>
+          <span class="result-name" id="lostName"></span>
+          <span class="result-value" id="lostValue"></span>
+        </div>
+        <div class="result-card lowest">
+          <span class="result-label">Lowest points</span>
+          <span class="result-name" id="lowestName"></span>
+          <span class="result-value" id="lowestValue"></span>
+        </div>
+        <div class="result-card wins">
+          <span class="result-label">Most wins</span>
+          <span class="result-name" id="winsName"></span>
+          <span class="result-value" id="winsValue"></span>
+        </div>
+      </div>
+
+      <div class="final-actions">
+        <button id="finalUndoBtn" class="btn btn-secondary" type="button">Undo last round</button>
+        <button id="rematchBtn" class="btn btn-secondary" type="button">Rematch</button>
+        <button id="finalNewBtn" class="btn btn-primary" type="button">New game</button>
+      </div>
+
+      <div id="finalDetails"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
