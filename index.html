@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)" />
   <title>Uno Counter</title>
   <!-- Bump ?v= on both links whenever style.css or app.js changes, so phones skip their cached copies. -->
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <header class="app-header">
@@ -142,6 +142,19 @@
     </section>
   </main>
 
-  <script src="app.js?v=5"></script>
+  <!-- New game confirmation -->
+  <dialog id="confirmDialog" class="modal" aria-labelledby="confirmTitle">
+    <form method="dialog" class="modal-body">
+      <div class="modal-icon" aria-hidden="true">🔄</div>
+      <h3 id="confirmTitle" data-i18n="confirmNewTitle"></h3>
+      <p data-i18n="confirmNewText"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn btn-secondary" value="cancel" data-i18n="cancel"></button>
+        <button class="btn btn-primary" value="confirm" data-i18n="newGame"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js?v=6"></script>
 </body>
 </html>

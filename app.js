@@ -46,7 +46,9 @@
       pointsFor: (name, n) => `${name}: points for round ${n}`,
       errNoWinner: "Tap the name of the player who won this round before finishing it.",
       errWhole: "Scores must be whole numbers.",
-      confirmNew: "Start a new game? The current scores will be cleared.",
+      confirmNewTitle: "Start a new game?",
+      confirmNewText: "The current scores will be cleared. This can't be undone.",
+      cancel: "Cancel",
       detailView: "Detail view",
       rounds: (n) => `${n} round${n === 1 ? "" : "s"}`,
       thPlayer: "Player",
@@ -91,7 +93,9 @@
       pointsFor: (name, n) => `${name}: bodovi za rundu ${n}`,
       errNoWinner: "Prije završetka runde dodirnite ime igrača koji je pobijedio.",
       errWhole: "Bodovi moraju biti cijeli brojevi.",
-      confirmNew: "Započeti novu igru? Trenutni rezultati će biti obrisani.",
+      confirmNewTitle: "Započeti novu igru?",
+      confirmNewText: "Trenutni rezultati će biti obrisani. Ovo se ne može poništiti.",
+      cancel: "Odustani",
       detailView: "Detaljan pregled",
       rounds: (n) => `${n} ${bsPlural(n, "runda", "runde", "rundi")}`,
       thPlayer: "Igrač",
@@ -484,8 +488,19 @@
     show();
   }
 
+  // Header "New game" during a running game asks first; the end screen's button doesn't.
+  function askNewGame() {
+    const dlg = $("confirmDialog");
+    if (typeof dlg.showModal !== "function") {
+      if (confirm(`${t("confirmNewTitle")}\n${t("confirmNewText")}`)) newGame();
+      return;
+    }
+    dlg.returnValue = "";
+    dlg.showModal();
+    $("confirmCancelBtn").focus();
+  }
+
   function newGame() {
-    if (game && game.rounds.length && !isOver() && !confirm(t("confirmNew"))) return;
     game = null;
     save();
     resetSetup();
@@ -628,7 +643,14 @@
   $("startBtn").addEventListener("click", startGame);
   $("finishRoundBtn").addEventListener("click", finishRound);
   $("undoBtn").addEventListener("click", undoRound);
-  $("newGameBtn").addEventListener("click", newGame);
+  $("newGameBtn").addEventListener("click", askNewGame);
+  $("confirmDialog").addEventListener("close", () => {
+    if ($("confirmDialog").returnValue === "confirm") newGame();
+  });
+  // Tapping outside the dialog cancels it.
+  $("confirmDialog").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close("cancel");
+  });
   $("finalUndoBtn").addEventListener("click", undoRound);
   $("rematchBtn").addEventListener("click", rematch);
   $("finalNewBtn").addEventListener("click", newGame);

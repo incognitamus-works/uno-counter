@@ -157,8 +157,12 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 20px 40px; }
 .btn-primary:disabled { box-shadow: none; }
 .btn-secondary { background: var(--surface-2); color: var(--text); }
 .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
-.btn-ghost { background: var(--surface-2); color: var(--text); }
-.btn-ghost:hover { background: var(--surface-3); }
+.btn-ghost {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.btn-ghost:hover { background: var(--surface-2); }
 .btn-sm { padding: 8px 14px; font-size: .9rem; border-radius: 10px; }
 .btn-lg { padding: 16px 20px; font-size: 1.05rem; border-radius: 14px; }
 .btn-block { width: 100%; }
@@ -424,6 +428,26 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .result-name { font-size: 1.35rem; font-weight: 850; letter-spacing: -.01em; word-break: break-word; }
 .result-value { color: var(--accent); font-weight: 750; font-size: .95rem; }
 .final-actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+/* ---------- Confirmation dialog ---------- */
+.modal {
+  width: min(360px, calc(100vw - 32px));
+  padding: 0; border: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.modal::backdrop { background: rgba(10, 12, 20, .45); backdrop-filter: blur(3px); }
+.modal[open] { animation: modal-in .18s ease-out; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.modal-body { padding: 24px 22px 20px; text-align: center; }
+.modal-icon {
+  display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 12px;
+  border-radius: 50%; background: var(--red-soft); font-size: 1.5rem;
+}
+.modal h3 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; }
+.modal p { margin: 0 0 20px; color: var(--muted); font-size: .92rem; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 640px) {
