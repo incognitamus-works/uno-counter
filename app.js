@@ -46,7 +46,7 @@
       startGame: "Start game",
       errLimit: `Score limit must be a whole number from 1 to ${MAX_POINTS}.`,
       errMinPlayers: (n) => `Enter at least ${n} player names.`,
-      errUnique: "Player names must be different.",
+      errDuplicate: (name) => `"${name}" is already taken. Each player needs a different name.`,
       round: (n) => `Round ${n}`,
       boardHint: "Tap the <strong>winner's name</strong>, then enter everyone else's points. The winner gets <strong>&minus;20</strong> (totals can go negative).",
       finishHint: "Tap the winner's name first",
@@ -101,7 +101,7 @@
       startGame: "Započni igru",
       errLimit: `Limit bodova mora biti cijeli broj od 1 do ${MAX_POINTS}.`,
       errMinPlayers: (n) => `Unesite imena najmanje ${n} igrača.`,
-      errUnique: "Imena igrača moraju biti različita.",
+      errDuplicate: (name) => `Ime „${name}“ je već zauzeto. Svaki igrač mora imati drugačije ime.`,
       round: (n) => `Runda ${n}`,
       boardHint: "Dodirnite <strong>ime pobjednika</strong>, zatim unesite bodove ostalih igrača. Pobjednik dobija <strong>&minus;20</strong> (zbir može ići u minus).",
       finishHint: "Prvo dodirnite ime pobjednika",
@@ -265,7 +265,10 @@
       <button type="button" class="btn-icon">&times;</button>`;
     const input = li.querySelector("input");
     input.value = value;
-    input.addEventListener("input", () => refreshAvatar(li));
+    input.addEventListener("input", () => {
+      refreshAvatar(li);
+      markDuplicates();
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -306,6 +309,30 @@
     $("playerCount").textContent = `(${items.length}/${MAX_PLAYERS})`;
     $("addPlayerBtn").disabled = items.length >= MAX_PLAYERS;
     $("setupError").textContent = "";
+    markDuplicates();
+  }
+
+  // Names match regardless of case and surrounding spaces ("Dino" = " dino").
+  const nameKey = (name) => name.trim().toLowerCase();
+
+  // Turns every repeat of an earlier name red and says which name is taken.
+  // Returns true when all names are different.
+  function markDuplicates() {
+    const seen = new Set();
+    let taken = null;
+    playerInputs.querySelectorAll("input").forEach((input) => {
+      const key = nameKey(input.value);
+      const dup = key !== "" && seen.has(key);
+      if (key) seen.add(key);
+      input.classList.toggle("is-invalid", dup);
+      input.setAttribute("aria-invalid", dup);
+      if (dup && taken === null) taken = input.value.trim();
+    });
+    const err = $("setupError");
+    if (taken !== null) err.textContent = t("errDuplicate", taken);
+    else if (err.dataset.dup) err.textContent = "";
+    err.dataset.dup = taken !== null ? "1" : "";
+    return taken === null;
   }
 
   function startGame() {
@@ -322,9 +349,9 @@
       err.textContent = t("errMinPlayers", MIN_PLAYERS);
       return;
     }
-    const lower = filled.map((n) => n.toLowerCase());
-    if (new Set(lower).size !== lower.length) {
-      err.textContent = t("errUnique");
+    if (!markDuplicates()) {
+      const bad = playerInputs.querySelector("input.is-invalid");
+      if (bad) bad.focus();
       return;
     }
 
@@ -623,7 +650,7 @@
         e.preventDefault();
         addPlayerMidGame(input.value, pts.value);
       });
-      input.addEventListener("input", () => { $("playersError").textContent = ""; });
+      input.addEventListener("input", checkNewName);
       pts.addEventListener("input", () => {
         clampField(pts, 0);
         $("playersError").textContent = "";
@@ -638,11 +665,22 @@
     $("boardPlayers").replaceChildren(details);
   }
 
+  // Mid-game version of the duplicate check: the new name against everyone playing.
+  function checkNewName() {
+    const input = $("newPlayerInput");
+    const key = nameKey(input.value);
+    const dup = key !== "" && game.players.some((p) => nameKey(p) === key);
+    input.classList.toggle("is-invalid", dup);
+    input.setAttribute("aria-invalid", dup);
+    $("playersError").textContent = dup ? t("errDuplicate", input.value.trim()) : "";
+    return !dup;
+  }
+
   function addPlayerMidGame(raw, rawPoints) {
     const name = raw.trim();
     if (!name || game.players.length >= MAX_PLAYERS) return;
-    if (game.players.some((p) => p.toLowerCase() === name.toLowerCase())) {
-      $("playersError").textContent = t("errUnique");
+    if (!checkNewName()) {
+      $("newPlayerInput").focus();
       return;
     }
     // Starting at or above the limit would end the game on the spot, so stay below it.

@@ -193,6 +193,9 @@ input[type="text"], input[type="number"] {
 input::placeholder { color: var(--faint); }
 input:focus { outline: none; border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 4px var(--blue-soft); }
 input:focus::placeholder { color: transparent; }
+/* A name already used by another player */
+input.is-invalid, input.is-invalid:focus { border-color: var(--red); background: var(--red-soft); }
+input.is-invalid:focus { box-shadow: 0 0 0 4px var(--red-soft); }
 /* No spinner arrows in number fields */
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-outer-spin-button,
