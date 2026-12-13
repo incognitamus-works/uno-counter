@@ -425,12 +425,14 @@
     return wrap;
   }
 
-  // Keeps a number field between min and MAX_POINTS while typing (e.g. 9999 becomes 999).
+  // Keeps a number field between min and MAX_POINTS while typing (e.g. 9999 becomes 999)
+  // and drops extra leading zeros (0000 becomes 0, 007 becomes 7).
   function clampField(input, min) {
     if (input.value === "") return;
     const n = Number(input.value);
     if (n > MAX_POINTS) input.value = String(MAX_POINTS);
     else if (n < min) input.value = String(min);
+    else if (/^0\d/.test(input.value)) input.value = String(n);
   }
 
   function renderBoard() {
