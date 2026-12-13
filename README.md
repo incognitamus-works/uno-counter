@@ -1,11 +1,12 @@
-# UNO Counter
+# Uno Counter
 
-A simple scoreboard for keeping UNO scores at the table. It runs in the browser, works well on phones, and needs no install or account.
+A simple scoreboard for keeping Uno scores at the table. It runs in the browser, works well on phones, and needs no install or account.
 
 **Play:** https://incognitamus-works.github.io/uno-counter/
 
 ## Features
 
+- English and Bosnian, switched with the flags on the start screen
 - Up to 10 players, with a score limit you choose (default 501)
 - Tap the winner's name each round: they get −20 points, and totals can go negative
 - Players stay sorted by total, highest first
