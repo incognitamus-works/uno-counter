@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)" />
   <title>Uno Counter</title>
   <!-- Bump ?v= on both links whenever style.css or app.js changes, so phones skip their cached copies. -->
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link id="mainCss" rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <header class="app-header">
@@ -158,6 +158,29 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=14"></script>
+  <script>
+    // If style.css failed to load (flaky mobile data, stale cache), fetch it again.
+    (function () {
+      var tries = 0;
+      function cssLoaded() {
+        return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== '';
+      }
+      function retry() {
+        if (cssLoaded() || tries >= 3) return;
+        tries++;
+        var old = document.getElementById('mainCss');
+        var link = document.createElement('link');
+        link.id = 'mainCss';
+        link.rel = 'stylesheet';
+        link.href = 'style.css?v=15&r=' + Date.now();
+        link.onload = link.onerror = function () { setTimeout(retry, 300); };
+        if (old) old.replaceWith(link); else document.head.appendChild(link);
+      }
+      if (document.readyState === 'complete') retry();
+      else window.addEventListener('load', retry);
+      window.addEventListener('pageshow', retry);
+    })();
+  </script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
