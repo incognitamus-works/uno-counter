@@ -70,7 +70,6 @@
       cancel: "Cancel",
       add: "Add",
       startPoints: "Starting points",
-      newPlayerHint: "Set the points the new player starts with (0 if left empty).",
       errStartPoints: (max) => `Starting points must be a whole number from 0 to ${max}.`,
       confirmRemoveTitle: (name) => `Remove ${name}?`,
       confirmRemoveText: "Their points from every round will be deleted. This can't be undone.",
@@ -129,7 +128,6 @@
       cancel: "Odustani",
       add: "Dodaj",
       startPoints: "Početni bodovi",
-      newPlayerHint: "Unesite s koliko bodova novi igrač počinje (0 ako ostavite prazno).",
       errStartPoints: (max) => `Početni bodovi moraju biti cijeli broj od 0 do ${max}.`,
       confirmRemoveTitle: (name) => `Ukloniti igrača ${name}?`,
       confirmRemoveText: "Njegovi/njeni bodovi iz svih rundi bit će obrisani. Ovo se ne može poništiti.",
@@ -467,7 +465,6 @@
     const best = Math.min(...tot);
     const order = sortedOrder(tot);
     const last = game.rounds[game.rounds.length - 1];
-    $("averageValue").textContent = averageScore(tot);
 
     const board = $("scoreboard");
     board.replaceChildren();
@@ -685,7 +682,10 @@
     const err = el("p", "error manage-error");
     err.id = "playersError";
     err.setAttribute("role", "alert");
-    details.append(err, el("p", "muted manage-hint", t("newPlayerHint")));
+    // Average of everyone's totals, to help pick a new player's starting points.
+    const avg = el("p", "muted manage-hint", `${t("average")}: `);
+    avg.appendChild(el("strong", null, averageScore()));
+    details.append(err, avg);
 
     $("boardPlayers").replaceChildren(details);
   }

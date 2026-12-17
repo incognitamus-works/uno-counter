@@ -253,7 +253,6 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   color: var(--muted); font-size: .85rem; white-space: nowrap;
 }
 .limit-chip strong { color: var(--text); }
-.hint.average-line { margin: 10px 2px 0; }
 
 .scoreboard {
   background: var(--surface);
@@ -390,6 +389,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .manage-error { margin: 8px 18px 0; }
 .manage-error:empty { margin: 0; }
 .manage-hint { margin: 8px 18px 16px; font-size: .82rem; }
+.manage-hint strong { color: var(--text); }
 
 .details-count {
   color: var(--muted); font-weight: 600; font-size: .8rem;

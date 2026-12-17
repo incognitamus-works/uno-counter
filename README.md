@@ -9,7 +9,7 @@ A simple scoreboard for keeping Uno scores at the table. It runs in the browser,
 - English and Bosnian, switched with the flags on the start screen
 - Up to 10 players, with a score limit you choose (default 501)
 - Tap the winner's name each round: they get a deduction you choose (default −20), and totals can go negative
-- The board shows the average score of all players, handy for setting a new player's starting points
+- The Players panel shows the average score of all players, handy for setting a new player's starting points
 - Players stay sorted by total, highest first
 - A Detail view with standings, wins and every round's scores
 - A Game Over screen showing who lost, who has the lowest points and who has the most wins
