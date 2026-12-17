@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)" />
   <title>Uno Counter</title>
   <!-- Bump ?v= on both links whenever style.css or app.js changes, so phones skip their cached copies. -->
-  <link id="mainCss" rel="stylesheet" href="style.css?v=15" />
+  <link id="mainCss" rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <header class="app-header">
@@ -68,6 +68,17 @@
       </div>
 
       <div class="panel">
+        <label class="field" for="winBonus">
+          <span class="field-label" data-i18n="winBonus"></span>
+          <small class="field-help" data-i18n="winBonusHint"></small>
+        </label>
+        <div class="limit-input">
+          <span class="limit-icon" aria-hidden="true">🏆</span>
+          <input id="winBonus" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" value="20" />
+        </div>
+      </div>
+
+      <div class="panel">
         <div class="players-head">
           <span class="field-label"><span data-i18n="players"></span> <span id="playerCount" class="count-pill"></span></span>
         </div>
@@ -86,9 +97,11 @@
         <div class="limit-chip">🎯 <span data-i18n="scoreLimit"></span> <strong id="limitValue"></strong></div>
       </div>
 
-      <p class="hint" data-i18n-html="boardHint"></p>
+      <p id="boardHint" class="hint"></p>
 
       <div id="scoreboard" class="scoreboard"></div>
+
+      <p class="hint average-line"><span data-i18n="average"></span>: <strong id="averageValue"></strong></p>
 
       <p id="boardError" class="error" role="alert"></p>
 
@@ -172,7 +185,7 @@
         var link = document.createElement('link');
         link.id = 'mainCss';
         link.rel = 'stylesheet';
-        link.href = 'style.css?v=15&r=' + Date.now();
+        link.href = 'style.css?v=17&r=' + Date.now();
         link.onload = link.onerror = function () { setTimeout(retry, 300); };
         if (old) old.replaceWith(link); else document.head.appendChild(link);
       }
@@ -181,6 +194,6 @@
       window.addEventListener('pageshow', retry);
     })();
   </script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

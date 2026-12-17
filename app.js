@@ -12,7 +12,7 @@
 
   const MAX_PLAYERS = 10;
   const MIN_PLAYERS = 2;
-  const WIN_BONUS = -20;
+  const DEFAULT_WIN_BONUS = 20; // points taken off the round winner (host can change it)
   const DEFAULT_LIMIT = 501;
   const MAX_POINTS = 999; // cap for round points and the score limit
   const STORAGE_KEY = "uno-counter-v1";
@@ -39,6 +39,10 @@
       newGame: "New game",
       scoreLimit: "Score limit",
       scoreLimitHint: "The game ends when a player reaches this score. That player loses.",
+      winBonus: "Winner deduction",
+      winBonusHint: "Points taken off the round winner's total each round.",
+      errWinBonus: `Winner deduction must be a whole number from 0 to ${MAX_POINTS}.`,
+      average: "Average score",
       players: "Players",
       addPlayer: "+ Add player",
       playerName: "Player name",
@@ -48,7 +52,7 @@
       errMinPlayers: (n) => `Enter at least ${n} player names.`,
       errDuplicate: (name) => `"${name}" is already taken. Each player needs a different name.`,
       round: (n) => `Round ${n}`,
-      boardHint: "Tap the <strong>winner's name</strong>, then enter everyone else's points. The winner gets <strong>&minus;20</strong> (totals can go negative).",
+      boardHint: (n) => `Tap the <strong>winner's name</strong>, then enter everyone else's points. The winner gets <strong>&minus;${n}</strong> (totals can go negative).`,
       finishHint: "Tap the winner's name first",
       undo: "Undo",
       finishRound: "Finish round",
@@ -56,8 +60,8 @@
       colTotal: "Total",
       colLast: "Last",
       rowLastRound: "Last round",
-      tapWinner: (name) => `Tap if ${name} won this round (−20)`,
-      wonLast: "Won the last round (−20 included)",
+      tapWinner: (name, n) => `Tap if ${name} won this round (−${n})`,
+      wonLast: (n) => `Won the last round (−${n} included)`,
       pointsFor: (name, n) => `${name}: points for round ${n}`,
       errNoWinner: "Tap the name of the player who won this round before finishing it.",
       errWhole: `Scores must be whole numbers from 0 to ${MAX_POINTS}.`,
@@ -80,7 +84,7 @@
       noRounds: "No rounds played yet.",
       gameOver: "Game over",
       finalScores: "Final scores",
-      finalSub: (r, l) => `Rounds played: ${r} · Score limit: ${l}`,
+      finalSub: (r, l, w) => `Rounds played: ${r} · Score limit: ${l} · Winner deduction: −${w}`,
       lost: "Lost",
       lowestPoints: "Lowest points",
       mostWins: "Most wins",
@@ -94,6 +98,10 @@
       newGame: "Nova igra",
       scoreLimit: "Limit bodova",
       scoreLimitHint: "Igra se završava kada igrač dostigne ovaj broj bodova. Taj igrač gubi.",
+      winBonus: "Odbitak za pobjednika",
+      winBonusHint: "Bodovi koji se oduzimaju pobjedniku svake runde.",
+      errWinBonus: `Odbitak za pobjednika mora biti cijeli broj od 0 do ${MAX_POINTS}.`,
+      average: "Prosječan rezultat",
       players: "Igrači",
       addPlayer: "+ Dodaj igrača",
       playerName: "Ime igrača",
@@ -103,7 +111,7 @@
       errMinPlayers: (n) => `Unesite imena najmanje ${n} igrača.`,
       errDuplicate: (name) => `Ime „${name}“ je već zauzeto. Svaki igrač mora imati drugačije ime.`,
       round: (n) => `Runda ${n}`,
-      boardHint: "Dodirnite <strong>ime pobjednika</strong>, zatim unesite bodove ostalih igrača. Pobjednik dobija <strong>&minus;20</strong> (zbir može ići u minus).",
+      boardHint: (n) => `Dodirnite <strong>ime pobjednika</strong>, zatim unesite bodove ostalih igrača. Pobjednik dobija <strong>&minus;${n}</strong> (zbir može ići u minus).`,
       finishHint: "Prvo dodirnite ime pobjednika",
       undo: "Poništi",
       finishRound: "Završi rundu",
@@ -111,8 +119,8 @@
       colTotal: "Ukupno",
       colLast: "Zadnja",
       rowLastRound: "Zadnja runda",
-      tapWinner: (name) => `Dodirnite ako je ${name} pobijedio/la u ovoj rundi (−20)`,
-      wonLast: "Pobjeda u zadnjoj rundi (uključeno −20)",
+      tapWinner: (name, n) => `Dodirnite ako je ${name} pobijedio/la u ovoj rundi (−${n})`,
+      wonLast: (n) => `Pobjeda u zadnjoj rundi (uključeno −${n})`,
       pointsFor: (name, n) => `${name}: bodovi za rundu ${n}`,
       errNoWinner: "Prije završetka runde dodirnite ime igrača koji je pobijedio.",
       errWhole: `Bodovi moraju biti cijeli brojevi od 0 do ${MAX_POINTS}.`,
@@ -135,7 +143,7 @@
       noRounds: "Još nije odigrana nijedna runda.",
       gameOver: "Kraj igre",
       finalScores: "Konačni rezultati",
-      finalSub: (r, l) => `Odigrane runde: ${r} · Limit bodova: ${l}`,
+      finalSub: (r, l, w) => `Odigrane runde: ${r} · Limit bodova: ${l} · Odbitak za pobjednika: −${w}`,
       lost: "Izgubio/la",
       lowestPoints: "Najmanje bodova",
       mostWins: "Najviše pobjeda",
@@ -183,7 +191,7 @@
   }
 
   // ---------- State ----------
-  // game = { limit, players: [string], colors: [string],
+  // game = { limit, winBonus (points taken off each round's winner), players: [string], colors: [string],
   //          starts: [number] (points a player joined with; 0 unless added mid-game),
   //          rounds: [{ scores: [number], winner: number|null }],
   //          (a round's scores can be shorter than players: players added later weren't in it;
@@ -200,6 +208,7 @@
       if (g && !g.limit) g.limit = DEFAULT_LIMIT; // games saved before limits existed
       if (g && !g.colors) g.colors = g.players.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]);
       if (g && !g.starts) g.starts = g.players.map(() => 0);
+      if (g && typeof g.winBonus !== "number") g.winBonus = DEFAULT_WIN_BONUS; // games saved before it was settable
       return g;
     } catch {
       return null;
@@ -214,9 +223,14 @@
   }
 
   // ---------- Scoring ----------
-  // Points a player gets for a round: entered points, minus 20 if they won.
+  // Points a player gets for a round: entered points, minus the winner deduction if they won.
   function roundValue(round, i) {
-    return (Number(round.scores[i]) || 0) + (round.winner === i ? WIN_BONUS : 0);
+    return (Number(round.scores[i]) || 0) - (round.winner === i ? game.winBonus : 0);
+  }
+
+  // Sum of every player's total divided by the number of players, rounded to a whole number.
+  function averageScore(tot = totals()) {
+    return Math.round(tot.reduce((a, b) => a + b, 0) / tot.length);
   }
 
   function totals(upTo = game.rounds.length) {
@@ -339,10 +353,16 @@
     const names = [...playerInputs.querySelectorAll("input")].map((i) => i.value.trim());
     const filled = names.filter(Boolean);
     const limit = Number($("scoreLimit").value);
+    const bonusRaw = $("winBonus").value;
+    const winBonus = Number(bonusRaw);
     const err = $("setupError");
 
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_POINTS) {
       err.textContent = t("errLimit");
+      return;
+    }
+    if (bonusRaw === "" || !Number.isInteger(winBonus) || winBonus < 0 || winBonus > MAX_POINTS) {
+      err.textContent = t("errWinBonus");
       return;
     }
     if (filled.length < MIN_PLAYERS) {
@@ -355,11 +375,11 @@
       return;
     }
 
-    startWith(filled, limit);
+    startWith(filled, limit, winBonus);
   }
 
-  function startWith(players, limit) {
-    game = { limit, players, colors: players.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]),
+  function startWith(players, limit, winBonus) {
+    game = { limit, winBonus, players, colors: players.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]),
       starts: players.map(() => 0), rounds: [], current: null };
     game.current = freshCurrent();
     detailsOpen = false;
@@ -370,6 +390,7 @@
 
   function resetSetup() {
     $("scoreLimit").value = DEFAULT_LIMIT;
+    $("winBonus").value = DEFAULT_WIN_BONUS;
     playerInputs.innerHTML = "";
     addPlayerInput();
     addPlayerInput();
@@ -420,7 +441,7 @@
       if (e.key === "Enter") finishRound();
     });
     const trophy = el("span", "winner-mark");
-    trophy.innerHTML = `<span aria-hidden="true">🏆</span><span>&minus;20</span>`;
+    trophy.innerHTML = `<span aria-hidden="true">🏆</span><span>&minus;${game.winBonus}</span>`;
     wrap.append(input, trophy);
     return wrap;
   }
@@ -437,6 +458,7 @@
 
   function renderBoard() {
     $("limitValue").textContent = game.limit;
+    $("boardHint").innerHTML = t("boardHint", game.winBonus);
     $("roundTitle").textContent = t("round", game.rounds.length + 1);
     $("boardError").textContent = "";
     $("undoBtn").disabled = game.rounds.length === 0;
@@ -445,6 +467,7 @@
     const best = Math.min(...tot);
     const order = sortedOrder(tot);
     const last = game.rounds[game.rounds.length - 1];
+    $("averageValue").textContent = averageScore(tot);
 
     const board = $("scoreboard");
     board.replaceChildren();
@@ -470,7 +493,7 @@
       const btn = el("button", "player-btn");
       btn.type = "button";
       btn.dataset.player = i;
-      btn.title = t("tapWinner", name);
+      btn.title = t("tapWinner", name, game.winBonus);
       btn.addEventListener("click", () => {
         setWinner(game.current.winner === i ? null : i);
         btn.blur(); // no lingering focus ring after a tap
@@ -491,7 +514,7 @@
       const lastEl = el("div", "sb-last", inLast ? roundValue(last, i) : "–");
       if (last && last.winner === i) {
         lastEl.classList.add("won");
-        lastEl.title = t("wonLast");
+        lastEl.title = t("wonLast", game.winBonus);
       }
 
       row.append(btn, total, inputCell(i), lastEl);
@@ -505,7 +528,7 @@
 
   function setWinner(i) {
     game.current.winner = i;
-    // The winner takes no card points this round, only the −20.
+    // The winner takes no card points this round, only the winner deduction.
     if (i !== null) {
       game.current.scores[i] = "";
       const input = $("scoreboard").querySelector(`.sb-row[data-player="${i}"] input`);
@@ -737,7 +760,7 @@
   }
 
   function rematch() {
-    startWith([...game.players], game.limit);
+    startWith([...game.players], game.limit, game.winBonus);
   }
 
   // ---------- Detail view (all rounds) ----------
@@ -835,7 +858,7 @@
     const lo = Math.min(...tot);
     const mostWins = Math.max(...wins);
 
-    $("finalSub").textContent = t("finalSub", game.rounds.length, game.limit);
+    $("finalSub").textContent = t("finalSub", game.rounds.length, game.limit, game.winBonus);
     $("lostName").textContent = namesOf(idx.filter((i) => tot[i] === hi));
     $("lostValue").textContent = t("points", hi);
     $("lowestName").textContent = namesOf(idx.filter((i) => tot[i] === lo));
@@ -901,6 +924,8 @@
   $("startBtn").addEventListener("click", startGame);
   $("scoreLimit").max = String(MAX_POINTS);
   $("scoreLimit").addEventListener("input", () => clampField($("scoreLimit"), 1));
+  $("winBonus").max = String(MAX_POINTS);
+  $("winBonus").addEventListener("input", () => clampField($("winBonus"), 0));
   $("finishRoundBtn").addEventListener("click", finishRound);
   $("undoBtn").addEventListener("click", undoRound);
   $("newGameBtn").addEventListener("click", askNewGame);
