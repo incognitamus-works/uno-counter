@@ -34,6 +34,12 @@
     return many;
   }
 
+  // Joins items with " · ", using non-breaking spaces inside each item so a narrow
+  // screen wraps only between items, never in the middle of one.
+  function keepTogether(items) {
+    return items.map((s) => s.replace(/ /g, "\u00a0")).join(" · ");
+  }
+
   const STRINGS = {
     en: {
       newGame: "New game",
@@ -83,7 +89,7 @@
       noRounds: "No rounds played yet.",
       gameOver: "Game over",
       finalScores: "Final scores",
-      finalSub: (r, l, w) => `Rounds played: ${r} · Score limit: ${l} · Winner deduction: −${w}`,
+      finalSub: (r, l, w) => keepTogether([`Rounds played: ${r}`, `Score limit: ${l}`, `Winner deduction: −${w}`]),
       lost: "Lost",
       lowestPoints: "Lowest points",
       mostWins: "Most wins",
@@ -141,7 +147,7 @@
       noRounds: "Još nije odigrana nijedna runda.",
       gameOver: "Kraj igre",
       finalScores: "Konačni rezultati",
-      finalSub: (r, l, w) => `Odigrane runde: ${r} · Limit bodova: ${l} · Odbitak za pobjednika: −${w}`,
+      finalSub: (r, l, w) => keepTogether([`Odigrane runde: ${r}`, `Limit bodova: ${l}`, `Odbitak za pobjednika: −${w}`]),
       lost: "Izgubio/la",
       lowestPoints: "Najmanje bodova",
       mostWins: "Najviše pobjeda",
